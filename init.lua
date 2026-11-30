@@ -210,6 +210,42 @@ vim.keymap.set("t", "<C-g>", "<C-\\><C-n>:q<CR>", {desc = "Close Terminal"})
 vim.keymap.set("n", "J", ":bprevious<CR>", {desc = "previous buffer"})
 vim.keymap.set("n", "K", ":bnext<CR>", {desc = "next buffer"})
 
+if vim.uv.os_uname().sysname == "Windows_NT" then
+  vim.api.nvim_create_autocmd("FileType", {
+      pattern = "odin",
+      callback = function()
+          vim.keymap.set("n", "<leader>b", ":!.\\build.bat<CR>", { buffer = true, desc = "Build" })
+      end,
+  })
+end
+
+if vim.uv.os_uname().sysname == "Linux" then
+  vim.api.nvim_create_autocmd("FileType", {
+      pattern = "odin",
+      callback = function()
+          vim.keymap.set("n", "<leader>b", ":!sh ./build.sh<CR>", { buffer = true, desc = "Build" })
+      end,
+  })
+end
+
+local os = vim.uv.os_uname().sysname
+
+vim.api.nvim_create_autocmd("FileType", {
+    pattern = "odin",
+    callback = function()
+        if os == "Windows_NT" then
+            vim.keymap.set("n", "<leader>r", function()
+                vim.cmd([[!powershell -NoProfile -Command "& { .\build.bat; if ($LASTEXITCODE -eq 0) { $exe = Get-ChildItem '.\build\*.exe' | Select-Object -First 1; if ($exe) { & $exe.FullName } } }"]])
+            end, { buffer = true, desc = "Build and run" })
+
+        elseif os == "Linux" then
+            vim.keymap.set("n", "<leader>r", function()
+                vim.cmd([[!bash -c './build.sh && find ./build -maxdepth 1 -type f -executable | head -n 1 | xargs -r -I {} {}']])
+            end, { buffer = true, desc = "Build and run" })
+        end
+    end,
+})
+
 --  File Managment
 
 local home = vim.uv.os_homedir()
